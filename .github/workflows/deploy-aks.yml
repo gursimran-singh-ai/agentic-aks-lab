@@ -1,0 +1,84 @@
+name: CI/CD to AKS
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+env:
+  AZURE_RESOURCE_GROUP: rg-agentic-aks-lab
+  AKS_CLUSTER_NAME: aks-agentic-lab
+  ACR_NAME: acragenticlab29657
+  ACR_LOGIN_SERVER: acragenticlab29657.azurecr.io
+  IMAGE_NAME: agentic-aks-lab
+  K8S_NAMESPACE: agentic-app
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Lint with Ruff
+        run: ruff check .
+
+      - name: Run pytest
+        run: pytest -v
+
+  build-and-deploy:
+    needs: test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write   # Required for Azure OIDC
+      contents: read
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Azure Login (OIDC)
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Log in to ACR
+        run: az acr login --name ${{ env.ACR_NAME }}
+
+      - name: Build and push Docker image to ACR
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          IMAGE_TAG="${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}"
+          docker build -t "$IMAGE_TAG:$SHORT_SHA" -t "$IMAGE_TAG:latest" .
+          docker push "$IMAGE_TAG:$SHORT_SHA"
+          docker push "$IMAGE_TAG:latest"
+
+      - name: Set AKS context
+        uses: azure/aks-set-context@v4
+        with:
+          resource-group: ${{ env.AZURE_RESOURCE_GROUP }}
+          cluster-name: ${{ env.AKS_CLUSTER_NAME }}
+
+      - name: Deploy manifests to AKS
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          IMAGE_TAG="${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:$SHORT_SHA"
+
+          kubectl apply -f k8s/namespace.yaml
+          # Swap :latest for the exact commit SHA before applying
+          sed -i "s|${{ env.ACR_LOGIN_SERVER }}/${{ env.IMAGE_NAME }}:latest|$IMAGE_TAG|g" k8s/deployment.yaml
+          kubectl apply -f k8s/deployment.yaml
+          kubectl apply -f k8s/service.yaml
+          kubectl rollout status deployment/agentic-api -n ${{ env.K8S_NAMESPACE }}
