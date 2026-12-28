@@ -31,7 +31,7 @@ spec:
             - "8000"
           env:
             - name: VLLM_CPU_KVCACHE_SPACE
-              value: "1"
+              value: "0.25"
           ports:
             - containerPort: 8000
           volumeMounts:
@@ -43,7 +43,7 @@ spec:
               memory: "2Gi"
             limits:
               cpu: "1500m"
-              memory: "5Gi"
+              memory: "6Gi"
           startupProbe:
             httpGet:
               path: /health
@@ -64,7 +64,7 @@ spec:
         - name: shm
           emptyDir:
             medium: Memory
-            sizeLimit: 512Mi
+            sizeLimit: 256Mi
 ---
 apiVersion: v1
 kind: Service
