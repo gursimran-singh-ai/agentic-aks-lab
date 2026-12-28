@@ -27,11 +27,10 @@ spec:
             - "--max-model-len"
             - "1024"
             - "--enforce-eager"
+            - "--kv-cache-memory-bytes"
+            - "268435456"
             - "--port"
             - "8000"
-          env:
-            - name: VLLM_CPU_KVCACHE_SPACE
-              value: "0.25"
           ports:
             - containerPort: 8000
           volumeMounts:
