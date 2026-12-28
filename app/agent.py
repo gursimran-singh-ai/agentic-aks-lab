@@ -1,9 +1,7 @@
+import os
 from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
-
-import os
-
 from openai import OpenAI
 
 
