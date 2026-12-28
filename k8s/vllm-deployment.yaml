@@ -32,6 +32,9 @@ spec:
               value: "1"
           ports:
             - containerPort: 8000
+          volumeMounts:
+            - name: shm
+              mountPath: /dev/shm
           resources:
             requests:
               cpu: "500m"
@@ -51,6 +54,11 @@ spec:
               port: 8000
             initialDelaySeconds: 90
             periodSeconds: 30
+      volumes:
+        - name: shm
+          emptyDir:
+            medium: Memory
+            sizeLimit: 512Mi
 ---
 apiVersion: v1
 kind: Service
