@@ -2,6 +2,10 @@ from typing import Literal, TypedDict
 
 from langgraph.graph import END, START, StateGraph
 
+import os
+
+from openai import OpenAI
+
 
 class AgentState(TypedDict):
     query: str
@@ -33,10 +37,33 @@ def math_tool(state: AgentState) -> dict:
 def status_tool(state: AgentState) -> dict:
     return {"result": "Agent runtime is healthy and ready on AKS."}
 
+VLLM_BASE_URL = os.getenv(
+    "VLLM_BASE_URL",
+    "http://vllm-service.agentic-app.svc.cluster.local:8000/v1",
+)
+MODEL_NAME = os.getenv(
+    "MODEL_NAME",
+    "gursimran-codes/qwen2.5-0.5b-customer-support",
+)
 
-def general_respond(state: AgentState) -> dict:
-    return {"result": f"Received query: '{state['query']}'. Swap this node with your LLM call!"}
-
+client = OpenAI(base_url=VLLM_BASE_URL, api_key="EMPTY")
+# def general_respond(state: AgentState) -> dict:
+#     return {"result": f"Received query: '{state['query']}'. Swap this node with your LLM call!"}
+def general_respond(state: dict) -> dict:
+    query = state["query"]
+    completion = client.chat.completions.create(
+        model=MODEL_NAME,
+        messages=[
+            {"role": "system", "content": "You are a helpful customer support assistant."},
+            {"role": "user", "content": query},
+        ],
+        max_tokens=150,
+        temperature=0.2,
+    )
+    return {
+        "intent": "support",
+        "result": completion.choices[0].message.content,
+    }
 
 builder = StateGraph(AgentState)
 builder.add_node("classify", classify)
