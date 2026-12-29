@@ -7,9 +7,17 @@ from langgraph.graph import END, START, StateGraph
 from openai import OpenAI
 
 
-class AgentState(TypedDict):
+# class AgentState(TypedDict):
+#     query: str
+#     intent: Literal["math", "status", "general"]
+#     result: str
+
+class AgentState(TypedDict, total=False):
     query: str
-    intent: Literal["math", "status", "general"]
+    customer_id: str | None
+    thread_id: str | None
+    intent: Literal["math", "status", "general", "support"]
+    customer_found: bool
     result: str
 
 
@@ -78,7 +86,7 @@ def save_chat_history(thread_id: str, messages: list[dict], ttl_seconds: int = 3
 
 
 # 4. Updated support node that combines DB lookup + chat memory + vLLM
-def general_respond(state: dict) -> dict:
+def general_respond(state: AgentState) -> dict:
     query = state["query"]
     customer_id = state.get("customer_id")
     thread_id = state.get("thread_id")
