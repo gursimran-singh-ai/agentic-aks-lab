@@ -1,0 +1,575 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Agentic AKS Lab — Support Console</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        surface: '#0f172a',
+                        panel: '#1e293b',
+                        borderDark: '#334155',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* Custom subtle scrollbars for chat area */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #334155;
+            border-radius: 9999px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #475569;
+        }
+
+        @keyframes pulseDot {
+
+            0%,
+            80%,
+            100% {
+                transform: scale(0.6);
+                opacity: 0.4;
+            }
+
+            40% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        .dot-1 {
+            animation: pulseDot 1.4s infinite ease-in-out both;
+            animation-delay: -0.32s;
+        }
+
+        .dot-2 {
+            animation: pulseDot 1.4s infinite ease-in-out both;
+            animation-delay: -0.16s;
+        }
+
+        .dot-3 {
+            animation: pulseDot 1.4s infinite ease-in-out both;
+        }
+    </style>
+</head>
+
+<body class="bg-slate-950 text-slate-100 font-sans h-screen flex flex-col overflow-hidden">
+
+    <!-- Top Header -->
+    <header
+        class="bg-slate-900/90 backdrop-blur border-b border-slate-800 px-4 py-3 flex items-center justify-between gap-3 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+            <div
+                class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-cyan-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 shrink-0">
+                <!-- Inline SVG Agent Icon -->
+                <svg class="w-5 h-5 text-white" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z" />
+                </svg>
+            </div>
+            <div class="min-w-0">
+                <h1 class="text-sm sm:text-base font-semibold tracking-tight truncate">Customer Support Agent</h1>
+                <p class="text-[11px] text-slate-400 truncate">FastAPI • LangGraph • vLLM (Qwen2.5-0.5B) • Redis</p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-2 shrink-0">
+            <!-- Health Status Pill -->
+            <span id="healthPill"
+                class="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium bg-slate-800 text-slate-300 border border-slate-700">
+                <span id="healthDot" class="w-2 h-2 rounded-full bg-slate-500"></span>
+                <span id="healthText">Unchecked</span>
+            </span>
+
+            <!-- Demo Mode Toggle -->
+            <label
+                class="inline-flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-slate-800/80 border border-slate-700 cursor-pointer select-none text-xs font-medium">
+                <input id="demoToggle" type="checkbox" checked class="accent-indigo-500 w-3.5 h-3.5 rounded" />
+                <span class="text-slate-200">Demo Mode</span>
+            </label>
+
+            <!-- Settings Drawer Toggle (Mobile & Desktop) -->
+            <button id="toggleConfigBtn" type="button"
+                class="p-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-300 transition"
+                title="Toggle Configuration">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round"
+                        d="M12 6V4m0 2a2 2 0 100 4m0-4a2 2 0 110 4m-6 8a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4m6 6v10m6-2a2 2 0 100-4m0 4a2 2 0 110-4m0 4v2m0-6V4" />
+                </svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Collapsible Configuration Bar -->
+    <section id="configBar" class="bg-slate-900 border-b border-slate-800 px-4 py-3 shrink-0 transition-all">
+        <div class="max-w-5xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+            <!-- API Base URL -->
+            <div class="md:col-span-5">
+                <label for="baseUrlInput" class="block text-[11px] font-medium text-slate-400 mb-1">
+                    API Base URL <span class="text-slate-500">(FastAPI LoadBalancer IP)</span>
+                </label>
+                <div class="flex gap-2">
+                    <input id="baseUrlInput" type="text" value="http://localhost:8000"
+                        placeholder="http://<EXTERNAL_IP>"
+                        class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+                    <button id="healthBtn" type="button"
+                        class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-700 text-xs font-medium text-slate-200 whitespace-nowrap transition">
+                        Check Health
+                    </button>
+                </div>
+            </div>
+
+            <!-- Customer ID -->
+            <div class="md:col-span-3">
+                <label for="customerIdInput" class="block text-[11px] font-medium text-slate-400 mb-1">
+                    Customer ID <span class="text-slate-500">(Redis Hash)</span>
+                </label>
+                <input id="customerIdInput" type="text" value="CUST-101" placeholder="CUST-101"
+                    class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+            </div>
+
+            <!-- Thread ID -->
+            <div class="md:col-span-4">
+                <label for="threadIdInput" class="block text-[11px] font-medium text-slate-400 mb-1">
+                    Thread ID <span class="text-slate-500">(Redis Memory Key)</span>
+                </label>
+                <div class="flex gap-2">
+                    <input id="threadIdInput" type="text" value="thread-1" placeholder="thread-1"
+                        class="w-full rounded-xl bg-slate-950 border border-slate-700 px-3 py-2 text-xs text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+                    <button id="newThreadBtn" type="button"
+                        class="px-3 py-2 rounded-xl bg-indigo-600/20 hover:bg-indigo-600/30 border border-indigo-500/40 text-xs font-medium text-indigo-300 whitespace-nowrap transition">
+                        New Thread
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subtle CORS & Demo Note -->
+        <div
+            class="max-w-5xl mx-auto mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
+            <span>
+                Tip: Turn off <strong class="text-slate-300">Demo Mode</strong> to hit your live AKS cluster. Calling
+                from a browser requires <code
+                    class="text-cyan-400 bg-slate-800 px-1 py-0.5 rounded">CORSMiddleware</code> in <code
+                    class="text-slate-300">app/main.py</code>.
+            </span>
+            <span id="demoIndicator" class="text-indigo-400 font-medium">● Running in Demo/Mock Mode</span>
+        </div>
+    </section>
+
+    <!-- Main Chat Area -->
+    <main id="chatContainer" class="flex-1 overflow-y-auto px-4 py-5">
+        <div id="messagesList" class="max-w-3xl mx-auto flex flex-col gap-4">
+            <!-- Welcome Assistant Bubble -->
+            <div class="flex items-start gap-3">
+                <div
+                    class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 mt-0.5 text-cyan-400 text-xs font-bold">
+                    AI
+                </div>
+                <div
+                    class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 max-w-[88%] shadow-sm">
+                    <p class="text-sm leading-relaxed text-slate-200">
+                        Welcome to your <strong class="text-white">Agentic AKS Lab</strong> console. Try asking about
+                        your last order using <code
+                            class="text-cyan-300 bg-slate-800 px-1 rounded text-xs">CUST-101</code>, test a follow-up to
+                        verify Redis conversation memory, or switch off <strong>Demo Mode</strong> to connect directly
+                        to your live AKS LoadBalancer IP.
+                    </p>
+                    <div class="flex flex-wrap items-center gap-2 mt-2.5 pt-2 border-t border-slate-800/80">
+                        <span
+                            class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">intent:
+                            system</span>
+                        <span
+                            class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400 border border-slate-700">ready</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Bottom Input & Quick-Prompt Chips -->
+    <footer class="bg-slate-900/95 backdrop-blur border-t border-slate-800 px-4 py-3 shrink-0">
+        <div class="max-w-3xl mx-auto">
+            <!-- Quick-Prompt Chips -->
+            <div class="flex flex-wrap gap-2 mb-2.5">
+                <button type="button"
+                    class="quick-chip px-3 py-1.5 rounded-full text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
+                    Check my last order
+                </button>
+                <button type="button"
+                    class="quick-chip px-3 py-1.5 rounded-full text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
+                    It arrived damaged, I need a replacement
+                </button>
+                <button type="button"
+                    class="quick-chip px-3 py-1.5 rounded-full text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
+                    add 12 8
+                </button>
+                <button type="button"
+                    class="quick-chip px-3 py-1.5 rounded-full text-xs bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white border border-slate-700 transition">
+                    status
+                </button>
+            </div>
+
+            <!-- Input Form -->
+            <form id="chatForm" class="flex items-center gap-2">
+                <input id="queryInput" type="text" autocomplete="off"
+                    placeholder="Ask about an order, math ('add 12 8'), or 'status'..."
+                    class="flex-1 rounded-xl bg-slate-950 border border-slate-700 px-4 py-3 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/60" />
+                <button id="sendBtn" type="submit"
+                    class="px-5 py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 disabled:cursor-not-allowed text-sm font-medium text-white shadow-lg shadow-indigo-600/20 flex items-center gap-2 transition shrink-0">
+                    <span>Send</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </footer>
+
+    <script>
+        // --- DOM References ---
+        const configBar = document.getElementById('configBar');
+        const toggleConfigBtn = document.getElementById('toggleConfigBtn');
+        const baseUrlInput = document.getElementById('baseUrlInput');
+        const customerIdInput = document.getElementById('customerIdInput');
+        const threadIdInput = document.getElementById('threadIdInput');
+        const newThreadBtn = document.getElementById('newThreadBtn');
+        const healthBtn = document.getElementById('healthBtn');
+        const healthPill = document.getElementById('healthPill');
+        const healthDot = document.getElementById('healthDot');
+        const healthText = document.getElementById('healthText');
+        const demoToggle = document.getElementById('demoToggle');
+        const demoIndicator = document.getElementById('demoIndicator');
+        const messagesList = document.getElementById('messagesList');
+        const chatContainer = document.getElementById('chatContainer');
+        const chatForm = document.getElementById('chatForm');
+        const queryInput = document.getElementById('queryInput');
+        const sendBtn = document.getElementById('sendBtn');
+
+        // In-memory mock history keyed by thread_id for Demo Mode
+        const mockThreads = {};
+
+        // --- Toggle Configuration Bar ---
+        toggleConfigBtn.addEventListener('click', () => {
+            configBar.classList.toggle('hidden');
+        });
+
+        // --- Demo Mode Toggle ---
+        demoToggle.addEventListener('change', () => {
+            if (demoToggle.checked) {
+                demoIndicator.textContent = '● Running in Demo/Mock Mode';
+                demoIndicator.className = 'text-indigo-400 font-medium';
+                setHealthStatus('demo', 'Demo Mode');
+            } else {
+                demoIndicator.textContent = '● Live AKS Mode';
+                demoIndicator.className = 'text-emerald-400 font-medium';
+                setHealthStatus('neutral', 'Unchecked');
+            }
+        });
+
+        // --- Health Pill Helper ---
+        function setHealthStatus(state, label) {
+            healthPill.classList.remove('hidden');
+            healthPill.className = 'inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium border ';
+            if (state === 'ok') {
+                healthPill.className += 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                healthDot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+            } else if (state === 'error') {
+                healthPill.className += 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+                healthDot.className = 'w-2 h-2 rounded-full bg-rose-400';
+            } else if (state === 'demo') {
+                healthPill.className += 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+                healthDot.className = 'w-2 h-2 rounded-full bg-indigo-400';
+            } else {
+                healthPill.className += 'bg-slate-800 text-slate-300 border-slate-700';
+                healthDot.className = 'w-2 h-2 rounded-full bg-slate-500';
+            }
+            healthText.textContent = label;
+        }
+
+        // --- Clean Base URL ---
+        function getBaseUrl() {
+            return baseUrlInput.value.trim().replace(/\/+$/, '');
+        }
+
+        // --- Health Check Button (GET /health) ---
+        healthBtn.addEventListener('click', async () => {
+            if (demoToggle.checked) {
+                setHealthStatus('demo', 'Demo Healthy');
+                return;
+            }
+            const baseUrl = getBaseUrl();
+            if (!baseUrl) {
+                setHealthStatus('error', 'No URL');
+                return;
+            }
+            healthBtn.disabled = true;
+            healthBtn.textContent = 'Checking...';
+            try {
+                const res = await fetch(`${baseUrl}/health`, { method: 'GET' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const data = await res.json();
+                setHealthStatus(data.status === 'ok' ? 'ok' : 'error', data.status === 'ok' ? 'API Healthy' : 'Unhealthy');
+            } catch (err) {
+                setHealthStatus('error', 'Unreachable');
+                appendErrorBubble(
+                    `Health check failed for <strong>${escapeHtml(baseUrl)}/health</strong>. ` +
+                    `If this is a CORS error, add <code>CORSMiddleware</code> to <code>app/main.py</code> or enable <strong>Demo Mode</strong>.`
+                );
+            } finally {
+                healthBtn.disabled = false;
+                healthBtn.textContent = 'Check Health';
+            }
+        });
+
+        // --- New Thread Button ---
+        newThreadBtn.addEventListener('click', () => {
+            const rand = Math.random().toString(36).substring(2, 7);
+            const newId = `thread-${rand}`;
+            threadIdInput.value = newId;
+            messagesList.innerHTML = '';
+            appendAssistantMessage(
+                `Started a fresh conversation thread (<strong>${newId}</strong>). Previous Redis memory will not apply here.`,
+                { intent: 'system', customer_found: null, latency: null }
+            );
+        });
+
+        // --- Quick-Prompt Chips ---
+        document.querySelectorAll('.quick-chip').forEach((chip) => {
+            chip.addEventListener('click', () => {
+                queryInput.value = chip.textContent.trim();
+                queryInput.focus();
+            });
+        });
+
+        // --- HTML Escaping ---
+        function escapeHtml(str) {
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;');
+        }
+
+        // --- Scroll to Bottom ---
+        function scrollToBottom() {
+            chatContainer.scrollTop = chatContainer.scrollHeight;
+        }
+
+        // --- Render User Bubble ---
+        function appendUserMessage(text) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-start justify-end gap-3';
+            wrapper.innerHTML = `
+        <div class="bg-indigo-600 text-white rounded-2xl rounded-tr-sm px-4 py-3 max-w-[85%] shadow-md shadow-indigo-900/30">
+          <p class="text-sm leading-relaxed whitespace-pre-wrap">${escapeHtml(text)}</p>
+        </div>
+        <div class="w-8 h-8 rounded-lg bg-indigo-500/20 border border-indigo-500/40 flex items-center justify-center shrink-0 mt-0.5 text-indigo-300 text-xs font-semibold">
+          You
+        </div>
+      `;
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        // --- Render Assistant Bubble with Badges ---
+        function appendAssistantMessage(text, meta = {}) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-start gap-3';
+
+            const intent = meta.intent || 'general';
+            const intentBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-indigo-500/15 text-indigo-300 border border-indigo-500/30">intent: ${escapeHtml(intent)}</span>`;
+
+            let customerBadge = '';
+            if (meta.customer_found === true) {
+                customerBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-500/15 text-emerald-300 border border-emerald-500/30">Customer Found</span>`;
+            } else if (meta.customer_found === false) {
+                customerBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-amber-500/15 text-amber-300 border border-amber-500/30">Not Found</span>`;
+            }
+
+            const latencyBadge = meta.latency
+                ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-medium bg-slate-800 text-slate-400 border border-slate-700">${escapeHtml(meta.latency)}s</span>`
+                : '';
+
+            wrapper.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 mt-0.5 text-cyan-400 text-xs font-bold">
+          AI
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 max-w-[88%] shadow-sm">
+          <p class="text-sm leading-relaxed text-slate-200 whitespace-pre-wrap">${meta.isHtml ? text : escapeHtml(text)}</p>
+          <div class="flex flex-wrap items-center gap-2 mt-2.5 pt-2 border-t border-slate-800/80">
+            ${intentBadge}
+            ${customerBadge}
+            ${latencyBadge}
+          </div>
+        </div>
+      `;
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        // --- Render Loading Bubble ---
+        function appendLoadingBubble() {
+            const id = `loading-${Date.now()}`;
+            const wrapper = document.createElement('div');
+            wrapper.id = id;
+            wrapper.className = 'flex items-start gap-3';
+            wrapper.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-slate-800 border border-slate-700 flex items-center justify-center shrink-0 mt-0.5 text-cyan-400 text-xs font-bold">
+          AI
+        </div>
+        <div class="bg-slate-900 border border-slate-800 rounded-2xl rounded-tl-sm px-4 py-3 flex items-center gap-2.5 text-xs text-slate-400">
+          <span>Thinking on vLLM...</span>
+          <span class="inline-flex gap-1">
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 dot-1"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 dot-2"></span>
+            <span class="w-1.5 h-1.5 rounded-full bg-cyan-400 dot-3"></span>
+          </span>
+        </div>
+      `;
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+            return id;
+        }
+
+        // --- Render Error / CORS Tip Bubble ---
+        function appendErrorBubble(htmlMessage) {
+            const wrapper = document.createElement('div');
+            wrapper.className = 'flex items-start gap-3';
+            wrapper.innerHTML = `
+        <div class="w-8 h-8 rounded-lg bg-rose-500/20 border border-rose-500/40 flex items-center justify-center shrink-0 mt-0.5 text-rose-400 text-xs font-bold">
+          !
+        </div>
+        <div class="bg-rose-950/40 border border-rose-500/30 rounded-2xl rounded-tl-sm px-4 py-3 max-w-[88%] text-xs text-rose-200 leading-relaxed">
+          ${htmlMessage}
+        </div>
+      `;
+            messagesList.appendChild(wrapper);
+            scrollToBottom();
+        }
+
+        // --- Simulated Mock Backend (Demo Mode) ---
+        async function mockAskRequest({ query, customer_id, thread_id }) {
+            await new Promise((r) => setTimeout(r, 900 + Math.random() * 600));
+            const q = query.toLowerCase();
+            const found = customer_id.trim().toUpperCase() === 'CUST-101';
+            mockThreads[thread_id] = mockThreads[thread_id] || [];
+
+            if (/\b(add|sum)\b|\+/.test(q)) {
+                const nums = query.match(/\d+/g)?.map(Number) || [];
+                return {
+                    intent: 'math',
+                    customer_found: false,
+                    result: nums.length >= 2
+                        ? `Computed sum: ${nums.reduce((a, b) => a + b, 0)}`
+                        : "I detected a math query, please provide two integers like 'add 12 8'."
+                };
+            }
+
+            if (/\b(status|health|ping)\b/.test(q)) {
+                return {
+                    intent: 'status',
+                    customer_found: false,
+                    result: 'Agent runtime is healthy and ready on AKS (Demo Mode).'
+                };
+            }
+
+            const hasHistory = mockThreads[thread_id].length > 0;
+            let reply = '';
+            if (found) {
+                if (q.includes('damaged') || q.includes('replacement') || q.includes('refund')) {
+                    reply = hasHistory
+                        ? `I'm sorry to hear that order ORD-9042 arrived damaged, Gursimran. Because you're a Gold tier member and we already have this thread open, I've flagged ORD-9042 for a priority replacement at no extra cost.`
+                        : `I'm sorry to hear your order ORD-9042 arrived damaged, Gursimran. As a Gold tier customer, you qualify for an expedited replacement or refund. Would you like me to initiate that?`;
+                } else {
+                    reply = `Hi Gursimran! I found your Gold tier account. Your last order (ORD-9042) shows a status of: Delivered yesterday. How can I help you with it?`;
+                }
+            } else {
+                reply = `I couldn't find a matching customer record for "${customer_id || 'unknown'}". Could you double-check your Customer ID (try CUST-101 in Demo Mode) or share your order number?`;
+            }
+
+            mockThreads[thread_id].push({ role: 'user', content: query }, { role: 'assistant', content: reply });
+            return { intent: 'support', customer_found: found, result: reply };
+        }
+
+        // --- Submit Handler (POST /ask) ---
+        chatForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const query = queryInput.value.trim();
+            if (!query) return;
+
+            const customer_id = customerIdInput.value.trim();
+            const thread_id = threadIdInput.value.trim() || 'thread-1';
+            const payload = { query, customer_id, thread_id };
+
+            queryInput.value = '';
+            sendBtn.disabled = true;
+            appendUserMessage(query);
+            const loadingId = appendLoadingBubble();
+            const startTime = performance.now();
+
+            try {
+                let data;
+                if (demoToggle.checked) {
+                    data = await mockAskRequest(payload);
+                } else {
+                    const baseUrl = getBaseUrl();
+                    if (!baseUrl) {
+                        throw new Error('Please enter your FastAPI Base URL in the configuration bar.');
+                    }
+                    const res = await fetch(`${baseUrl}/ask`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+                    if (!res.ok) {
+                        throw new Error(`Server responded with HTTP ${res.status}`);
+                    }
+                    data = await res.json();
+                }
+
+                const latency = ((performance.now() - startTime) / 1000).toFixed(1);
+                document.getElementById(loadingId)?.remove();
+
+                appendAssistantMessage(data.result || '(Empty response)', {
+                    intent: data.intent,
+                    customer_found: data.customer_found,
+                    latency
+                });
+            } catch (err) {
+                document.getElementById(loadingId)?.remove();
+                appendErrorBubble(
+                    `<strong>Request failed:</strong> ${escapeHtml(err.message)}<br/><br/>` +
+                    `If you are calling your live AKS LoadBalancer from a browser, this is usually a <strong>CORS</strong> block. Add <code>CORSMiddleware</code> to <code>app/main.py</code> or toggle <strong>Demo Mode</strong> back on to test the UI.`
+                );
+            } finally {
+                sendBtn.disabled = false;
+                queryInput.focus();
+            }
+        });
+    </script>
+</body>
+
+</html>
