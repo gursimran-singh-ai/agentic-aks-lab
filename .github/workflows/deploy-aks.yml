@@ -82,4 +82,5 @@ jobs:
           kubectl apply -f k8s/deployment.yaml
           kubectl apply -f k8s/service.yaml
           kubectl apply -f k8s/vllm-deployment.yaml
+          kubectl apply -f k8s/redis-deployment.yaml
           kubectl rollout status deployment/agentic-api -n ${{ env.K8S_NAMESPACE }}
