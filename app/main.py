@@ -8,10 +8,13 @@ app = FastAPI(title="Agentic AKS Lab API", version="1.0.0")
 
 class AskRequest(BaseModel):
     query: str
+    customer_id: str | None = None
+    thread_id: str | None = None
 
 
 class AskResponse(BaseModel):
     intent: str
+    customer_found: bool = False
     result: str
 
 
@@ -22,5 +25,18 @@ def health() -> dict[str, str]:
 
 @app.post("/ask", response_model=AskResponse)
 def ask(payload: AskRequest) -> AskResponse:
-    output = agent_graph.invoke({"query": payload.query, "intent": "general", "result": ""})
-    return AskResponse(intent=output["intent"], result=output["result"])
+    output = agent_graph.invoke(
+        {
+            "query": payload.query,
+            "customer_id": payload.customer_id,
+            "thread_id": payload.thread_id,
+            "intent": "general",
+            "customer_found": False,
+            "result": "",
+        }
+    )
+    return AskResponse(
+        intent=output["intent"],
+        customer_found=output.get("customer_found", False),
+        result=output["result"],
+    )
