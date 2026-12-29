@@ -7,11 +7,6 @@ from langgraph.graph import END, START, StateGraph
 from openai import OpenAI
 
 
-# class AgentState(TypedDict):
-#     query: str
-#     intent: Literal["math", "status", "general"]
-#     result: str
-
 class AgentState(TypedDict, total=False):
     query: str
     customer_id: str | None
