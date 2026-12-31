@@ -18,6 +18,9 @@ spec:
       containers:
         - name: agentic-api
           image: acragenticlab29657.azurecr.io/agentic-aks-lab:latest
+          envFrom:
+            - secretRef:
+                name: azure-redis-secret
           ports:
             - containerPort: 8000
           resources:
