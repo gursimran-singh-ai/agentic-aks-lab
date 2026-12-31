@@ -568,6 +568,72 @@
                 queryInput.focus();
             }
         });
+        <!-- Your existing UI markup stays untouched -->
+
+
+        // 1. Add these state variables at the TOP of your <script> block
+        let activeRequestId = 0;
+        let activeAbortController = null;
+        let activeThreadId = "thread-1"; // Replace with your existing thread ID variable if you already have one
+
+        // 2. Call this inside your "New Thread" button click handler
+        function startNewThread() {
+            // Cancel any in-flight request from the previous thread
+            if (activeAbortController) {
+                activeAbortController.abort();
+                activeAbortController = null;
+            }
+            activeRequestId++; // Invalidate any late responses
+
+            // Generate a fresh thread_id and clear the chat UI
+            activeThreadId = `thread-${Date.now()}`;
+            // clearChatWindow();  <-- keep your existing chat-clearing logic here
+        }
+
+        // 3. Replace your existing fetch('/ask') inside sendMessage() with this
+        async function sendMessage(query, customerId, threadId = activeThreadId) {
+            // Cancel any previous still-running request
+            if (activeAbortController) {
+                activeAbortController.abort();
+            }
+            activeAbortController = new AbortController();
+            const myRequestId = ++activeRequestId;
+            const requestThreadId = threadId;
+
+            try {
+                const res = await fetch(`${apiBase}/ask`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    signal: activeAbortController.signal, // Links fetch to the AbortController
+                    body: JSON.stringify({
+                        query,
+                        customer_id: customerId,
+                        thread_id: requestThreadId,
+                    }),
+                });
+
+                const data = await res.json();
+
+                // Safety guard: ignore if the user switched threads or sent a newer request
+                if (myRequestId !== activeRequestId || requestThreadId !== activeThreadId) {
+                    return;
+                }
+
+                appendMessage("assistant", data.result);
+            } catch (err) {
+                // Aborting a fetch throws an AbortError — ignore it silently
+                if (err.name === "AbortError") {
+                    return;
+                }
+                console.error("Request failed:", err);
+                appendMessage("assistant", "Sorry, something went wrong. Please try again.");
+            } finally {
+                if (myRequestId === activeRequestId) {
+                    activeAbortController = null;
+                }
+            }
+        }
+
     </script>
 </body>
 
