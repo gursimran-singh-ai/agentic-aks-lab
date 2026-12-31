@@ -40,9 +40,26 @@ def math_tool(state: AgentState) -> dict:
 def status_tool(state: AgentState) -> dict:
     return {"result": "Agent runtime is healthy and ready on AKS."}
 
-# 1. Connect to internal cluster services via Kubernetes DNS
+# # 1. Connect to internal cluster services via Kubernetes DNS
+# REDIS_HOST = os.getenv("REDIS_HOST", "redis-service.agentic-app.svc.cluster.local")
+# REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+# VLLM_BASE_URL = os.getenv(
+#     "VLLM_BASE_URL",
+#     "http://vllm-service.agentic-app.svc.cluster.local:8000/v1",
+# )
+# MODEL_NAME = os.getenv(
+#     "MODEL_NAME",
+#     "gursimran-codes/qwen2.5-0.5b-customer-support",
+# )
+
+# rdb = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
+# llm = OpenAI(base_url=VLLM_BASE_URL, api_key="EMPTY")
+# 1. Connect to Redis (Azure Managed Redis via TLS or internal cluster service)
 REDIS_HOST = os.getenv("REDIS_HOST", "redis-service.agentic-app.svc.cluster.local")
 REDIS_PORT = int(os.getenv("REDIS_PORT", "6379"))
+REDIS_PASSWORD = os.getenv("REDIS_PASSWORD") or None
+REDIS_SSL = os.getenv("REDIS_SSL", "false").lower() == "true"
+
 VLLM_BASE_URL = os.getenv(
     "VLLM_BASE_URL",
     "http://vllm-service.agentic-app.svc.cluster.local:8000/v1",
@@ -52,9 +69,14 @@ MODEL_NAME = os.getenv(
     "gursimran-codes/qwen2.5-0.5b-customer-support",
 )
 
-rdb = redis.Redis(host=REDIS_HOST, port=REDIS_PORT, decode_responses=True)
+rdb = redis.Redis(
+    host=REDIS_HOST,
+    port=REDIS_PORT,
+    password=REDIS_PASSWORD,
+    ssl=REDIS_SSL,
+    decode_responses=True,
+)
 llm = OpenAI(base_url=VLLM_BASE_URL, api_key="EMPTY")
-
 
 # 2. Helper: Look up a customer record (stored as a Redis Hash)
 def lookup_customer(customer_id: str) -> dict | None:
