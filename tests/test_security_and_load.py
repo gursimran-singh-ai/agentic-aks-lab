@@ -1,10 +1,10 @@
 import concurrent.futures
+import json
 import random
 import statistics
 import time
 import urllib.error
 import urllib.request
-import json
 
 BASE_URL = "http://4.247.233.21"
 ASK_URL = f"{BASE_URL}/ask"
@@ -29,7 +29,7 @@ def post_json(url: str, payload: dict, timeout: int = 45):
         elapsed = time.perf_counter() - start
         raw = e.read().decode("utf-8", errors="replace")
         return e.code, raw, elapsed, dict(e.headers)
-    except Exception as e:
+    except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError) as e:
         elapsed = time.perf_counter() - start
         return 0, str(e), elapsed, {}
 
@@ -102,7 +102,7 @@ def run_security_checks():
                 f"X-Frame-Options={headers.get('x-frame-options', 'MISSING')}, "
                 f"Server={headers.get('server', 'hidden')}"
             )
-    except Exception as e:
+    except (urllib.error.URLError, TimeoutError, OSError) as e:
         print(f"[Headers] Failed to check /health: {e}")
 
 

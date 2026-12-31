@@ -1,7 +1,6 @@
 import logging
 import time
 from collections import defaultdict, deque
-from typing import Optional
 
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
@@ -62,12 +61,12 @@ async def security_and_rate_limit(request: Request, call_next):
 # Strict input validation
 class AskRequest(BaseModel):
     query: str = Field(..., min_length=1, max_length=1000)
-    customer_id: Optional[str] = Field(
+    customer_id: str | None = Field(
         default=None,
         max_length=32,
         pattern=r"^[A-Za-z0-9_-]+$",
     )
-    thread_id: Optional[str] = Field(
+    thread_id: str | None = Field(
         default=None,
         max_length=64,
         pattern=r"^[A-Za-z0-9_-]+$",
